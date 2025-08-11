@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TIỆM SÁCH CỦA HIFFLOWING</title>
+  <meta name="description" content="Mẫu trang web bán sách đẹp, responsive, có tìm kiếm, lọc và giỏ hàng (single-file).">
+  <style>
+    /* Reset cơ bản */
+    *{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#f7f8fb; --card:#ffffff; --muted:#8b6565; --accent:#2878d987; --accent-2:#9333ea;
+      --glass: rgba(255,255,255,0.7);
+    }
+    body{font-family:Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background:linear-gradient(180deg,#fbfdff 0%,var(--bg) 100%); color:#0f172a; line-height:1.4}
+    header{background: radial-gradient(1200px 400px at -10% -20%, rgba(109,40,217,0.08), transparent 15%), transparent; padding:28px 20px;}
+    .container{max-width:1100px;margin:0 auto}
+
+    /* Top bar */
+    .top{display:flex;align-items:center;gap:18px;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;color:white;font-weight:700}
+    .brand h1{font-size:18px}
+    .brand p{font-size:12px;color:var(--muted)}
+
+    /* Search & controls */
+    .controls{display:flex;gap:12px;align-items:center}
+    .search{display:flex;align-items:center;background:var(--card);padding:8px 12px;border-radius:12px;box-shadow:0 6px 14px rgba(16,24,40,0.06);width:420px}
+    .search input{border:none;outline:none;font-size:14px;width:100%;background:transparent}
+    .btn{background:var(--accent);color:white;padding:9px 12px;border-radius:10px;border:none;cursor:pointer;font-weight:600}
+
+    /* Layout */
+    .layout{display:grid;grid-template-columns:1fr 340px;gap:24px;margin-top:22px}
+    .catalog{background:transparent}
+    .filters{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 8px 18px rgba(16,24,40,0.05)}
+
+    /* Book grid */
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px;margin-top:18px}
+    .card{background:var(--card);border-radius:12px;padding:12px;box-shadow:0 6px 18px rgba(16,24,40,0.04);display:flex;flex-direction:column;gap:10px}
+    .thumb{height:260px;border-radius:8px;overflow:hidden;background:#eee}
+    .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+    .title{font-weight:700;font-size:15px}
+    .author{font-size:13px;color:var(--muted)}
+    .price{font-weight:800;margin-top:6px}
+    .card .meta{display:flex;justify-content:space-between;align-items:center}
+    .tag{font-size:12px;padding:6px 8px;border-radius:999px;background:#f1f5f9}
+
+    /* Cart */
+    .cart{position:sticky;top:28px}
+    .cart-card{background:linear-gradient(180deg, rgba(255,255,255,0.9), var(--glass));padding:14px;border-radius:12px;box-shadow:0 10px 30px rgba(16,24,40,0.06)}
+    .cart h3{margin-bottom:8px}
+    .cart-list{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow:auto;padding-right:6px}
+    .cart-item{display:flex;gap:10px;align-items:center}
+    .cart-item img{width:48px;height:64px;object-fit:cover;border-radius:6px}
+    .qty{display:flex;gap:6px;align-items:center}
+    .muted{color:var(--muted);font-size:13px}
+
+    /* Footer */
+    footer{margin-top:36px;padding:18px 0;color:var(--muted);font-size:13px;text-align:center}
+
+    /* Responsive */
+    @media (max-width:980px){.layout{grid-template-columns:1fr}.controls .search{width:220px}}
+    @media (max-width:520px){.top{flex-direction:column;align-items:flex-start}.controls{width:100%}.search{width:100%}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container top">
+      <div class="brand">
+        <div class="logo">BH</div>
+        <div>
+          <h1>BooHouse</h1>
+          <p>Góc sách yêu thích — sách mới, sách hay, giao nhanh</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="opacity:0.6;margin-right:8px"><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <input id="searchInput" placeholder="Tìm sách theo tiêu đề, tác giả...">
+          <button class="btn" id="clearSearch" style="display:none">X</button>
+        </div>
+        <button class="btn" id="viewCartBtn">Giỏ hàng (0)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container layout">
+    <section class="catalog">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2>Danh sách sách</h2>
+        <div class="muted">Hiển thị <span id="shownCount">0</span> cuốn</div>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-top:12px">
+        <div class="filters">
+          <label class="muted">Thể loại</label>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <button class="tag" data-filter="all">Tất cả</button>
+            <button class="tag" data-filter="novel">Tiểu thuyết</button>
+            <button class="tag" data-filter="business">Kinh doanh</button>
+            <button class="tag" data-filter="self">phát triển bản thân</button>
+            <button class="tag" data-filter="detective">trinh thám</button>
+            <button class="tag" data-filter="kids">Thiếu nhi</button>
+          </div>
+          <div style="margin-top:12px">
+            <label class="muted">Sắp xếp</label>
+            <select id="sortSel" style="width:100%;margin-top:6px;padding:8px;border-radius:8px;border:1px solid #eef2ff">
+              <option value="default">Mặc định</option>
+              <option value="price-asc">Giá: thấp → cao</option>
+              <option value="price-desc">Giá: cao → thấp</option>
+              <option value="title">Tên: A → Z</option>
+            </select>
+          </div>
+        </div>
+        <div style="flex:1">
+          <div class="grid" id="bookGrid">
+            <!-- Các card sách sẽ được chèn bởi JavaScript -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="cart">
+      <div class="cart-card">
+        <h3>Giỏ hàng</h3>
+        <div class="cart-list" id="cartList">
+          <div class="muted">Chưa có sản phẩm nào</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+          <div class="muted">Tổng cộng</div>
+          <div style="font-weight:800">₫<span id="totalPrice">0</span></div>
+        </div>
+        <button class="btn" id="checkoutBtn" style="width:100%;margin-top:12px">Thanh toán</button>
+      </div>
+
+      <div style="margin-top:12px;background:var(--card);padding:12px;border-radius:12px;box-shadow:0 8px 18px rgba(16,24,40,0.04)">
+        <h4>Giao hàng nhanh</h4>
+        <p class="muted">Miễn phí vận chuyển cho đơn trên ₫350,000</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="container">
+    @ © 2025 BookNook — Thiết kế mẫu. 
+    @ Liên hệ: vnzshipper@gmail.com
+   @ Địa chỉ cửa hàng 613 âu cơ 
+
+  </footer>
+
+  <script>
+    // Dữ liệu mẫu sách (thay bằng API thật khi triển khai)
+    const books = [
+      {
+        id:1,
+        title:'lữ Khách Ven Đường',
+        author:'Tâm An',price:120000,
+        tag:'self',
+       img:'https://salt.tikicdn.com/cache/w1200/ts/product/ed/1d/c7/feb7183b39faca40adb55661c7de069c.jpg'
+      },
+      {
+        id:2,
+        title:'Đắc Nhân Tâm',
+        author:'Dale Carnegie',
+        price:180000,tag:'self',
+       img:'https://tuoitrephuocson.vn/uploads/news/2022_11/dac-nhan-tam.jpg'
+      },
+      {
+        id:3,
+        title:'Ngôi Làng Cổ Mộ',
+        author:'Thục Linh',
+        price:220000,tag:'detective',
+        img:'https://th.bing.com/th/id/R.7c1f7bffbeb384957a402fb379721d97?rik=P8CVAJq%2fcB1BRA&riu=http%3a%2f%2fwww.netabooks.vn%2fData%2fSites%2f1%2fProduct%2f37754%2fngoi-lang-co-mo-01.jpg&ehk=Drjj51jfSrcOLwPW6wUyh%2fE8WLwatBhfSOhcXilXlTk%3d&risl=&pid=ImgRaw&r=0'
+      },
+      {
+        id:4,
+        title:'Doraemon',
+        author:'fujio',
+        price:90000,
+        tag:'kids',
+       img:'https://cdn0.fahasa.com/media/catalog/product/d/o/doraemon_nobita-va-vung-dat-ly-tuong_bia_thanh_ly.jpg'
+      },
+      {id:5,
+        title:'Lén Nhặt Chuyện Đời',
+        author:'Mộc Trầm',
+        price:150000,tag:'self',
+       img:'https://cdn0.fahasa.com/media/flashmagazine/images/page_images/len_nhat_chuyen_doi/2023_02_01_09_29_58_1-390x510.jpg'},
+      {
+        id:6,
+        title:'cha Giàu Cha Nghèo',
+        author:'Robert Toru Kiyosaki',
+        price:260000,tag:'business',
+        img:'https://tse2.mm.bing.net/th/id/OIP.uopim3IOiIoCGwjYht0-qwHaKX?r=0&rs=1&pid=ImgDetMain&o=7&rm=3'
+
+      },
+      {
+        id:7,
+        title:'huyền linh tứ trấn',
+        author:'Thục Linh',
+        price:267000,
+        tag:'detective',
+        img:'https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1613921549i/57147531.jpg'
+      },
+      {
+        id:8,
+        title:'Không Gia Đình',
+        author:'Hector Malot',
+        price:250000,
+        tag:'novel',
+        img:'https://salt.tikicdn.com/ts/product/b4/4d/91/353969acf5cf668728f3a5408df2d88a.jpg'
+      }
+    ];
+
+    // State
+    let cart = {};
+    let currentFilter = 'all';
+    let currentSort = 'default';
+
+    const bookGrid = document.getElementById('bookGrid');
+    const shownCount = document.getElementById('shownCount');
+    const cartList = document.getElementById('cartList');
+    const totalPriceEl = document.getElementById('totalPrice');
+    const viewCartBtn = document.getElementById('viewCartBtn');
+
+    function formatVND(n){return n.toLocaleString('vi-VN')}
+
+    function renderBooks(){
+      let arr = books.slice();
+      if(currentFilter!=='all') arr = arr.filter(b=>b.tag===currentFilter);
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      if(q) arr = arr.filter(b=> (b.title+ ' ' + b.author).toLowerCase().includes(q));
+
+      // sort
+      if(currentSort==='price-asc') arr.sort((a,b)=>a.price-b.price);
+      if(currentSort==='price-desc') arr.sort((a,b)=>b.price-a.price);
+      if(currentSort==='title') arr.sort((a,b)=>a.title.localeCompare(b.title));
+
+      bookGrid.innerHTML = '';
+      arr.forEach(b=>{
+        const card = document.createElement('div'); card.className='card';
+        card.innerHTML = `
+          <div class="thumb"><img src="${b.img}" alt="${b.title}"></div>
+          <div>
+            <div class="title">${b.title}</div>
+            <div class="author">${b.author}</div>
+          </div>
+          <div class="meta">
+            <div class="price">₫${formatVND(b.price)}</div>
+            <button class="btn" data-id="${b.id}">Thêm</button>
+          </div>
+        `;
+        bookGrid.appendChild(card);
+      });
+      shownCount.textContent = arr.length;
+
+      // gắn sự kiện add to cart
+      document.querySelectorAll('.card .btn').forEach(bt=>bt.addEventListener('click',e=>{
+        const id = +e.currentTarget.dataset.id; addToCart(id,1);
+      }));
+    }
+
+    function addToCart(id,qty=1){
+      const b = books.find(x=>x.id===id); if(!b) return;
+      cart[id] = (cart[id]||0) + qty; renderCart();
+    }
+
+    function removeFromCart(id){ delete cart[id]; renderCart(); }
+    function changeQty(id,qty){ if(qty<=0) removeFromCart(id); else {cart[id]=qty; renderCart();} }
+
+    function renderCart(){
+      const ids = Object.keys(cart).map(x=>+x);
+      if(ids.length===0){cartList.innerHTML='<div class="muted">Chưa có sản phẩm nào</div>'; totalPriceEl.textContent='0'; viewCartBtn.textContent='Giỏ hàng (0)'; return}
+      cartList.innerHTML='';
+      let total=0; ids.forEach(id=>{
+        const b = books.find(x=>x.id===id);
+        const qty = cart[id]; total += b.price * qty;
+        const item = document.createElement('div'); item.className='cart-item';
+        item.innerHTML = `
+          <img src="${b.img}" alt="">
+          <div style="flex:1">
+            <div style="font-weight:700">${b.title}</div>
+            <div class="muted">${b.author} • ₫${formatVND(b.price)}</div>
+          </div>
+          <div class="qty">
+            <button data-op="dec" data-id="${id}" style="padding:6px 8px;border-radius:8px;border:1px solid #eef;">-</button>
+            <div style="min-width:26px;text-align:center">${qty}</div>
+            <button data-op="inc" data-id="${id}" style="padding:6px 8px;border-radius:8px;border:1px solid #eef;">+</button>
+            <button data-op="del" data-id="${id}" style="margin-left:8px;background:transparent;border:none;color:#d44;cursor:pointer">✕</button>
+          </div>
+        `;
+        cartList.appendChild(item);
+      });
+      totalPriceEl.textContent = formatVND(total);
+      viewCartBtn.textContent = `Giỏ hàng (${ids.reduce((s,id)=>s+cart[id],0)})`;
+
+      // event qty
+      cartList.querySelectorAll('button[data-op]').forEach(b=>b.addEventListener('click',e=>{
+        const op = e.currentTarget.dataset.op; const id = +e.currentTarget.dataset.id;
+        if(op==='inc') changeQty(id, cart[id]+1);
+        if(op==='dec') changeQty(id, cart[id]-1);
+        if(op==='del') removeFromCart(id);
+      }));
+    }
+
+    // Controls
+    document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',e=>{
+      currentFilter = e.currentTarget.dataset.filter; renderBooks();
+    }));
+    document.getElementById('sortSel').addEventListener('change',e=>{currentSort=e.target.value; renderBooks();});
+    document.getElementById('searchInput').addEventListener('input',e=>{document.getElementById('clearSearch').style.display = e.target.value? 'inline-block':'none'; renderBooks();});
+    document.getElementById('clearSearch').addEventListener('click',()=>{document.getElementById('searchInput').value='';document.getElementById('clearSearch').style.display='none';renderBooks();});
+
+    viewCartBtn.addEventListener('click',()=>{
+      // cuộn tới giỏ hàng trên mobile / highlight
+      const cartBox = document.querySelector('.cart'); cartBox.scrollIntoView({behavior:'smooth'});
+    });
+
+    document.getElementById('checkoutBtn').addEventListener('click',()=>{
+      const ids = Object.keys(cart);
+      if(ids.length===0){alert('Giỏ hàng trống!');return}
+      // Mẫu modal checkout (đơn giản)
+      let summary = 'Xác nhận đơn hàng:\n\n'; let total=0;
+      ids.forEach(id=>{ const b=books.find(x=>x.id==id); summary += `${b.title} x ${cart[id]} — ₫${formatVND(b.price*cart[id])}\n`; total+=b.price*cart[id];});
+      summary += `\nTổng: ₫${formatVND(total)}\n\n(Đây chỉ là mẫu. Ở triển khai thật, bạn sẽ xử lý thanh toán qua cổng và lưu đơn hàng trên server.)`;
+      alert(summary);
+    });
+
+    // Init
+    renderBooks(); renderCart();
+  </script>
+</body>
+</html>
